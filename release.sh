@@ -64,7 +64,9 @@ OrangeFox R12.0 for the Samsung Galaxy Tab S7+ Wi-Fi (SM-T970, gts7xlwifi). Inst
 - \`.img\`: \`samloader flash --partition RECOVERY <img> --no-reboot\` in Download mode (see README.md)
 - \`.tar\`: Odin, AP slot (not tested)
 - \`.zip\`: install from a running OrangeFox (not tested)
-- \`patch-check.ps1 -BootImg <ROM boot.img> -RecoveryImg <img>\`
+- Check the image against your LineageOS zip first with PatchCheck (Windows and Android):
+  https://github.com/Gursu-Bilisim/PatchCheck/releases
+- \`patch-check.ps1 -Zip <LineageOS zip> -RecoveryImg <img or zip>\`: the same check as a script
 - \`recovery-inspect.ps1 -Img <img, tar or zip>\`
 
 Source: device tree in this repository at tag $TAG; changes outside the device tree in

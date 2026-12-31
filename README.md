@@ -42,10 +42,8 @@ Odin, the OrangeFox `.zip`, FAT32 and NTFS storage, other LineageOS builds. The 
   (Android 99.87.36, security patch 2127-12-31), as many TWRP and OrangeFox trees do. On this
   tablet, with this ROM, that was measured to work: `/data` decrypts, and Android unlocks it again
   afterwards. On the Xiaomi and Google devices of the other `Gursu-Bilisim` OrangeFox trees the
-  recovery must report the ROM's own values instead. Before flashing, compare the image with the
-  `boot.img` of the LineageOS build you run (from its zip):
-  `patch-check.ps1 -BootImg <boot.img> -RecoveryImg <OrangeFox .img>`. A green
-  `RESULT: match` means the values were measured on this device.
+  recovery must report the ROM's own values instead. Check the image against the LineageOS zip
+  you run before flashing: [Before installing: check the recovery](#before-installing-check-the-recovery).
 - The bootloader must be unlocked and the LineageOS `vbmeta.img` installed, as in the LineageOS
   installation guide. A tablet that runs LineageOS already has both.
 - Keep the Lineage Recovery image of your build (`recovery.img` from the LineageOS download page)
@@ -55,6 +53,58 @@ Odin, the OrangeFox `.zip`, FAT32 and NTFS storage, other LineageOS builds. The 
   automatic `restorecon` in vold was removed (see [patches/](patches/README.md)).
 
 ## Installing
+
+### Before installing: check the recovery
+
+Check whether the OrangeFox image fits your LineageOS build before you flash it.
+
+**Recommended: PatchCheck**, an app for Windows and Android. Download it from
+[PatchCheck releases](https://github.com/Gursu-Bilisim/PatchCheck/releases): the zip of the
+`windows-v…` release (needs the
+[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)) or the APK of the
+`android-v…` release (Android 8.0 or later, no root). It only reads the files and flashes nothing.
+
+1. Choose the whole LineageOS zip as the ROM. A bare `boot.img` does not say which device it is
+   for, so it cannot give a green result.
+2. Choose the OrangeFox `.img` or `.zip` as the recovery.
+3. Read the card:
+
+| Card | What to do |
+|---|---|
+| Green: `This image fits this ROM.` | Continue with Step 1. The card names the build the placeholder values were measured on; other LineageOS builds were not measured. |
+| Yellow: `This recovery cannot decrypt /data on this ROM.` | The ROM encrypts `/data` with another fscrypt version than the recovery's fstab. Do not rely on this image for that ROM. |
+| Red: `Do not flash: ...` | The image is for another device than the ROM. Do not flash it. |
+
+**Alternative: the script** `patch-check.ps1` from this repository, on a Windows computer:
+
+```
+powershell -ExecutionPolicy Bypass -File patch-check.ps1 -Zip <LineageOS zip> -RecoveryImg <OrangeFox .img | .zip>
+```
+
+Give the whole LineageOS zip with `-Zip`; the zip for this tablet holds `boot.img` at its root,
+so no payload tool is needed. With `-BootImg` the script cannot compare the device and writes
+`RESULT: device not compared` instead of a match.
+
+For lineage-24.0-20261029-nightly and v2026.11.09 the output was:
+
+```
+OTA device     : gts7xlwifi
+OTA metadata   : security patch 2026-10-01
+Boot header    : Android 17.0.0, patch 2026-10 (header v2)
+Boot kernel    : 4.19.325-cip136-st20-perf-gad129ac77e9d, clang 22.0.2
+ROM fstab      : /data f2fs, fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized (fscrypt v2), metadata encryption: yes [system/etc/fstab.qcom]
+Recovery header: Android 99.87.36, patch 2127-12
+Recovery fstab : /data f2fs, fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized (fscrypt v2), metadata encryption: yes [system/etc/recovery.fstab]
+Recovery device: gts7xlwifi
+RESULT: match: the recovery reports placeholder values (Android 99.87.36, patch 2127-12) on purpose. ...
+```
+
+| Line | Meaning |
+|---|---|
+| `OTA device`, `Recovery device` | The device the LineageOS zip and the image are built for. They must be the same. |
+| `Boot header`, `Recovery header` | Android version and security patch of the ROM and of the image. The image reports placeholder values on purpose. |
+| `ROM fstab`, `Recovery fstab` | `/data` encryption of the ROM and of the image: fscrypt v2 and metadata encryption in both. If the fscrypt versions differ, `RESULT` is red. |
+| `RESULT: match: the recovery reports placeholder values ...` | Decrypting with placeholder values was measured on this tablet; the line names the build. |
 
 ### Step 1: Download mode
 
@@ -223,15 +273,21 @@ powershell -ExecutionPolicy Bypass -File recovery-inspect.ps1 -Img <img | tar | 
 
 ### patch-check.ps1
 
-Compares the recovery with the ROM: the `/data` line of both fstabs (fscrypt version, metadata
-encryption) and the Android version and security patch they report.
+Compares the recovery with the ROM: the device both are built for, the `/data` line of both
+fstabs (fscrypt version, metadata encryption) and the Android version and security patch they
+report. The [PatchCheck](https://github.com/Gursu-Bilisim/PatchCheck) apps for Windows and
+Android do the same check without a command line; the script is kept in that repository and
+copied here. Works in Windows PowerShell 5.1 and PowerShell 7 and flashes nothing.
 
 ```
-powershell -ExecutionPolicy Bypass -File patch-check.ps1 -BootImg <ROM boot.img> -RecoveryImg <img>
+powershell -ExecutionPolicy Bypass -File patch-check.ps1 -Zip <LineageOS zip> -RecoveryImg <img | zip>
 ```
 
-The LineageOS zip for this tablet holds `boot.img` at its root, so `-Zip <LineageOS zip>` works
-too.
+`-BootImg <boot.img>` in place of `-Zip` compares the values only. A bare `boot.img` does not name
+its device, so the result is `device not compared`, never a match.
+
+Optional: `-SaveTo <folder>` also writes the unpatched `boot.img` of the LineageOS zip to that
+folder.
 
 ### release.sh
 
