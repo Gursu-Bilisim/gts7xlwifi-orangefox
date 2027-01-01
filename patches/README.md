@@ -34,11 +34,11 @@ Made for the other devices and active here too:
   `/dev/block/bootdevice/by-name/` paths are rewritten to `/dev/block/by-name/`, so that `/data`
   is resolved to its block device and FBE is detected.
 - `partitionmanager.cpp`: before metadata decryption, `persist` is mounted read-only at
-  `/mnt/vendor/persist` and `modem` read-only at `/vendor/firmware_mnt` (made for tucana). On
-  gts7xlwifi `init.recovery.qcom.rc` has already mounted `persist` there, so the first command
-  prints `mount -t ext4 -o ro /dev/block/by-name/persist /mnt/vendor/persist process ended with
-  ERROR: 1` in red after the pattern is entered. The message has no effect; a check for an
-  existing mount is planned for the next update of the shared patch.
+  `/mnt/vendor/persist` and `modem` read-only at `/vendor/firmware_mnt` (made for tucana).
+  `persist` is mounted only if `/proc/mounts` has no `/mnt/vendor/persist` entry. On gts7xlwifi
+  `init.recovery.qcom.rc` has already mounted it there; up to v2026.11.09 the second mount printed
+  `mount -t ext4 -o ro /dev/block/by-name/persist /mnt/vendor/persist process ended with ERROR: 1`
+  in red after the pattern was entered. Since v2027.01.01 the line is gone.
 - `gui/patternpassword.cpp`, `gui/objects.hpp`: `GUIPatternPassword::IsInRegion`. A dot accepts
   touches within three dot radii of its centre, which reaches past the pattern's placement box
   for the corner dots. A touch that started there was outside the box, so the page ignored the
@@ -77,6 +77,12 @@ the Apache License 2.0, and so are these changes.
   to `s0`. On the next boot `vold_prepare_subdirs` could not relabel `checkin` (`relabelfrom`
   denied): LineageOS 24 deletes and recreates the directory, LineageOS 23.2 leaves the CE storage
   unprepared. Android labels these paths itself when the user is unlocked.
+- `KeyUtil.cpp`: the session keyring `fscrypt` is created when it is missing, instead of failing
+  with `Unable to find device keyring` (made for jackpotlte, whose `/data` uses FBE v1). On
+  gts7xlwifi the keyring is present after decryption (`/proc/keys`, holding four
+  `fscrypt-provisioning` keys). Whether this change created it is not visible:
+  the `Created fscrypt keyring` message goes to the Android log, which the recovery does not keep,
+  and on tucana the keyring was already there without it.
 
 ## Applying
 

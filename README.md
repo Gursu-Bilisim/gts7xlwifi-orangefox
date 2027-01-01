@@ -30,15 +30,19 @@ posting the log.
   in the Files menu. The tablet has one USB-C port, so while the hub is attached there is no ADB
   or MTP from a computer on that port.
 
-Not tested yet: restoring a backup, Format Data, installing a ROM or an update from OrangeFox,
-Odin, the OrangeFox `.zip`, FAT32 and NTFS storage, other LineageOS builds. The full list is in
+- LineageOS updates from the Updater app: the local zip is installed by OrangeFox through
+  OpenRecoveryScript, without asking for the pattern (see [Updating LineageOS](#updating-lineageos)).
+
+Not tested yet: restoring a backup, Format Data, installing a ROM from the OrangeFox Install menu,
+Odin, the OrangeFox `.zip`, FAT32 and NTFS storage. The full list is in
 [test-notes.md](test-notes.md).
 
 ## Read this before flashing
 
 - **SM-T970 only.** The LTE and 5G models (SM-T975, SM-T976B) are other devices and were not
   tested.
-- **Tested on LineageOS 24.0** (`24.0-20261029-nightly`). The recovery reports placeholder values
+- **Tested on LineageOS 24.0** (`24.0-20261029-nightly`; this release also on `24.0-20261224-nightly`
+  and `24.0-20261231-nightly`). The recovery reports placeholder values
   (Android 99.87.36, security patch 2127-12-31), as many TWRP and OrangeFox trees do. On this
   tablet, with this ROM, that was measured to work: `/data` decrypts, and Android unlocks it again
   afterwards. On the Xiaomi and Google devices of the other `Gursu-Bilisim` OrangeFox trees the
@@ -158,22 +162,36 @@ With `adb reboot recovery` this does not happen.
 
 ### Step 4: decrypt
 
-Draw the lock screen pattern. After it is accepted the console shows a red line:
-
-```
-mount -t ext4 -o ro /dev/block/by-name/persist /mnt/vendor/persist process ended with ERROR: 1
-```
+Draw the lock screen pattern. After it is accepted the console shows `User 0 Decrypted
+Successfully` and `Data successfully decrypted`.
 
 <img src="docs/img/decrypt-pattern.png" width="260" alt="OrangeFox decrypt page with the pattern grid">
-<img src="docs/img/decrypt-console.png" width="260" alt="Console after decryption with the red persist line and User 0 Decrypted Successfully">
+<img src="docs/img/decrypt-console.png" width="260" alt="Console after decryption with User 0 Decrypted Successfully">
 
-`persist` is already mounted at that place; the message has no effect. It comes from the shared
-OrangeFox patch made for another device (see [patches/README.md](patches/README.md)).
+Up to v2026.11.09 a red line came first:
+`mount -t ext4 -o ro /dev/block/by-name/persist /mnt/vendor/persist process ended with ERROR: 1`.
+It had no effect and is gone since v2027.01.01 (see [patches/README.md](patches/README.md)).
 
 ### From a running OrangeFox (not tested)
 
 - Install the release `.zip`.
 - Or Install, Install Image, select the release `.img`, then Recovery.
+
+## Updating LineageOS
+
+The LineageOS zip for this tablet writes `boot` and `dtbo`, but not `recovery`; OrangeFox stays
+after an update.
+
+1. In the Updater app, import the downloaded zip (local update) and keep "Update recovery" off.
+2. Install. The tablet restarts into OrangeFox, which installs the zip through
+   OpenRecoveryScript without asking for the pattern, and starts Android again.
+3. The update replaces `boot`, so root in boot (FolkPatch, Magisk and the like) is gone. Patch the
+   new `boot.img` from the same zip and flash it: from OrangeFox (Install, Install Image, Boot,
+   after decrypting) or with `samloader flash --partition BOOT <img>` in Download mode. Both were
+   tested with FolkPatch.
+
+Tested from `24.0-20261224-nightly` to `24.0-20261231-nightly`. After the update and the boot
+flash Android unlocked `/data` as before; see [test-notes.md](test-notes.md).
 
 ## Backups
 

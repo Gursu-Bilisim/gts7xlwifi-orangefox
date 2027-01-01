@@ -5,41 +5,40 @@ Tested by the maintainer before publishing. Update this file for every release.
 | Item | Value |
 |---|---|
 | Device | Samsung Galaxy Tab S7+ Wi-Fi, SM-T970 (gts7xlwifi) |
-| ROM | LineageOS 24.0, `24.0-20261029-nightly` (Android 17), microG, FolkPatch root in boot |
-| Security patch (ROM boot header) | 2026-10 |
-| ROM kernel | 4.19.325-cip136-st20-perf-gad129ac77e9d, clang 22.0.2 (the recovery carries the same kernel) |
+| ROM | LineageOS 24.0 (Android 17), microG, FolkPatch root in boot: `24.0-20261224-nightly` for the recovery tests, then `24.0-20261231-nightly` installed from this recovery |
+| Security patch (ROM) | 2026-12-01 (`24.0-20261231-nightly`) |
+| ROM kernel | 4.19.325-cip136-st20-perf-g9ac73d6d2540, clang 22.0.2 (`24.0-20261231-nightly`) |
+| Recovery kernel | 4.19.325-cip136-st20-perf-gad129ac77e9d, clang 22.0.2 (from `24.0-20261029-nightly`; the ROM kernel differs, without effect in these tests) |
 | /data | f2fs, FBE v2 (`aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized`), metadata encryption |
 | Lock screen | pattern |
 | Recovery reports | Android 99.87.36, patch 2127-12-31 (placeholders, see README) |
-| Tested image | SHA-256 `01bcb8018be7eccf9a44f2552e94416139af002dafec36a66137a3d63445c67d` |
+| Tested image | SHA-256 `1dbf496baf84ccebee45c39c7759bc40aad6fc7fc8b457fe63d2f1a6f84da7ec` |
 
 Installed with `samloader flash --partition RECOVERY <img> --no-reboot` in Download mode; the
 recovery was then started with `adb reboot recovery` from Android.
 
 | Test | Result | Notes |
 |---|---|---|
-| Decrypt /data with the pattern | OK | first attempt; `User 0 Decrypted Successfully` |
-| Android after a decrypting session | OK | `sys.user.0.ce_available=true`; `/data/misc_ce/0/checkin` keeps `checkin_data_file:s0:c512,c768` and its inode; no `Relabelling` or `deleting for recreation` in logcat |
-| Console overlay (^ button) | OK | crashed the recovery before this build, see patches/README.md |
-| Brightness slider (console and Settings) | OK | |
-| Files menu | OK | |
+| Decrypt /data with the pattern | OK | `User 0 Decrypted Successfully` |
+| Console after decryption | OK | no red `persist` line (shown up to v2026.11.09, see patches/README.md) |
+| fscrypt session keyring | OK | keyring `fscrypt` listed in `/proc/keys` after decryption |
+| Console overlay (^ button) | OK | |
+| Brightness slider (console) | OK | |
 | ADB | OK | |
-| MTP | OK | Windows Explorer, files copied |
-| Reboot to Download mode | OK | from the OrangeFox reboot options |
+| MTP | OK | Windows Explorer |
 | microSD (exFAT, 1 TB) | OK | backups written to it |
-| Backup of Boot, EFS and Persist to microSD | OK | 120 MB in 7 s, `efs_image.emmc.win` 20 MB, `persist_image.emmc.win` 32 MB, with `.sha2` files |
-| USB-OTG card reader behind a USB-C hub (exFAT) | OK | mounted at `/usb_otg`, shown as USB storage in the Files menu |
+| Backup of Boot, EFS and Persist to microSD | OK | `persist_image.emmc.win` with its `.sha2` file |
+| USB-OTG storage | OK | |
+| LineageOS update from the Updater app (local zip) | OK | 20261224 to 20261231; OrangeFox installed it through OpenRecoveryScript without asking for the pattern; "Update recovery" off, OrangeFox stayed |
+| Flash a FolkPatch-patched boot.img from OrangeFox | OK | after the update, with /data decrypted; Android started rooted |
+| Android after the update and the boot flash | OK | `sys.user.0.ce_available=true`; `/data/misc_ce/0/checkin` keeps `checkin_data_file:s0:c512,c768`, its inode and its change time; no `Relabelling` or `deleting for recreation` in logcat; 388 folders in `Android/data` |
 | `recovery-inspect.ps1` | OK | all checks |
-| `patch-check.ps1` against the ROM boot.img | OK | `RESULT: match` (placeholder values, measured on this ROM) |
+| `patch-check.ps1 -Zip` against `24.0-20261029-nightly` | OK | `RESULT: match` (placeholder values, measured on that build) |
 
-This build differs from the previous test build (`a955e88e…f594798`) only in `libminuitwrp.so`
-(the console fix). Backup, USB-OTG, microSD and the Android checks above were run with that build;
-the device files, vold and the recovery binary did not change.
+The device tree is the one of v2026.11.09. The recovery differs in `bootable/recovery`
+(`persist` is mounted only if it is not mounted yet) and in `system/vold` (the `fscrypt` session
+keyring is created if it is missing); see patches/README.md.
 
-Known message: after the pattern is entered, the console shows `mount -t ext4 -o ro
-/dev/block/by-name/persist /mnt/vendor/persist process ended with ERROR: 1` in red. persist is
-already mounted there; the message has no effect (see patches/README.md).
-
-Not tested: restoring a backup, Format Data, a Data backup, installing a ROM or an update from
-OrangeFox, flashing the `.tar` with Odin, installing the OrangeFox `.zip`, FAT32 and NTFS storage,
-PIN or password lock screens, other LineageOS builds, SM-T975 and SM-T976B.
+Not tested: restoring a backup, Format Data, a Data backup, installing a ROM from a file in the
+OrangeFox Install menu, flashing the `.tar` with Odin, installing the OrangeFox `.zip`, FAT32 and
+NTFS storage, PIN or password lock screens, SM-T975 and SM-T976B.
